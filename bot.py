@@ -1,6 +1,22 @@
+import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 import urllib.request
 import random
 from telethon import TelegramClient, events, Button
+
+# Мини-сервер, чтобы Render видел, что бот жив, и не выключал его
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"Bot is running!")
+
+def run_web():
+    port = int(os.environ.get("PORT", 8080))
+    HTTPServer(("0.0.0.0", port), HealthHandler).serve_forever()
+
+threading.Thread(target=run_web, daemon=True).start()
 
 API_ID = 39899757
 API_HASH = '58a862a6ff206f8fcdc43c7a134886cd'
@@ -16,7 +32,7 @@ main_menu = [
 @bot.on(events.NewMessage(pattern='/start'))
 async def start_handler(event):
     await event.respond(
-        "Здарова! Я твой личный Python-бот, теперь я работаю 24/7 в облаке!\nЖми на любую кнопку:",
+        "Здарова! Я твой личный Python-бот, теперь я работаю в облаке Render!\nЖми на любую кнопку:",
         buttons=main_menu
     )
 
@@ -36,7 +52,7 @@ async def message_handler(event):
         facts = [
             "Язык Python назван в честь комедийного шоу «Монти Пайтон», а не в честь змеи.",
             "Первый компьютерный баг в истории был настоящим мотыльком, застрявшим в реле в 1947 году.",
-            "Этот бот работает на сервере 24/7, даже когда твой телефон сдан в школе."
+            "Этот бот работает на сервере в облаке, даже когда твой телефон сдан в школе."
         ]
         await event.respond(f"💡 **Факт дня:**\n{random.choice(facts)}")
     elif text == "⚡ Заряд мотивации":
@@ -47,5 +63,5 @@ async def message_handler(event):
         ]
         await event.respond(f"🔥 {random.choice(quotes)}")
 
-print("Бот успешно запущен в облаке!")
+print("Бот успешно запущен на Render!")
 bot.run_until_disconnected()
